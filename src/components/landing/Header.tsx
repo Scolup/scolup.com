@@ -31,6 +31,7 @@ import {
 } from "@/lib/links"
 import { OpenAppButton } from "./OpenAppButton"
 import { MenuHoverList } from "./MenuHoverList"
+import { MOBILE_LANDING_QUERY } from "@/lib/landing-viewport"
 
 const groups = [
   {
@@ -44,7 +45,6 @@ const groups = [
 
 type GroupId = (typeof groups)[number]["id"]
 type MobileSection = GroupId | "launcher"
-const mobileNavigation = "(max-width: 52rem)"
 
 const overviewLinks = [
   {
@@ -69,7 +69,7 @@ export function Header({
   const [mobileOpen, setMobileOpen] = useState(false)
   const [mobileSection, setMobileSection] = useState<MobileSection | null>(null)
   const [isMobile, setIsMobile] = useState(
-    () => window.matchMedia(mobileNavigation).matches
+    () => window.matchMedia(MOBILE_LANDING_QUERY).matches
   )
   const closeTimer = useRef<number>(undefined)
   const NavGroup = isMobile ? Collapsible.Root : "div"
@@ -82,7 +82,7 @@ export function Header({
   }, [])
 
   useEffect(() => {
-    const viewport = window.matchMedia(mobileNavigation)
+    const viewport = window.matchMedia(MOBILE_LANDING_QUERY)
     const changeLayout = (event: MediaQueryListEvent) => {
       setIsMobile(event.matches)
       closeMenu()

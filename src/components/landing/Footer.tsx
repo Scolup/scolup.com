@@ -51,9 +51,16 @@ export function Footer() {
             <ul>
               {LEGAL_LINKS.map(({ href, label }) => (
                 <li key={href}>
-                  <span role="link" aria-disabled="true">
+                  <span
+                    className="landing-footer__legal-disabled"
+                    role="link"
+                    aria-disabled="true"
+                  >
                     {label}
                   </span>
+                  <a className="landing-footer__legal-link" href={href}>
+                    {label}
+                  </a>
                 </li>
               ))}
             </ul>

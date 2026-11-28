@@ -9,8 +9,10 @@ import {
   StickyNote02Icon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { useEffect, useRef } from "react"
 
 import { Button } from "@/components/ui/button"
+import { MOBILE_LANDING_QUERY } from "@/lib/landing-viewport"
 import { OpenAppLink } from "./OpenAppButton"
 
 const leftIcons = {
@@ -26,6 +28,39 @@ const rightIcons = {
 }
 
 export function HeroSection() {
+  const art = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const deviceArt = art.current
+    if (!deviceArt) return
+
+    const viewport = window.matchMedia(MOBILE_LANDING_QUERY)
+    const preventPinch = (event: TouchEvent) => {
+      if (event.touches.length > 1) event.preventDefault()
+    }
+    const preventGesture = (event: Event) => event.preventDefault()
+    const stopListening = () => {
+      deviceArt.removeEventListener("touchstart", preventPinch)
+      deviceArt.removeEventListener("gesturestart", preventGesture)
+    }
+    const updateListeners = () => {
+      if (!viewport.matches) {
+        stopListening()
+        return
+      }
+      deviceArt.addEventListener("touchstart", preventPinch, { passive: false })
+      deviceArt.addEventListener("gesturestart", preventGesture, {
+        passive: false,
+      })
+    }
+    updateListeners()
+    viewport.addEventListener("change", updateListeners)
+    return () => {
+      viewport.removeEventListener("change", updateListeners)
+      stopListening()
+    }
+  }, [])
+
   return (
     <section className="landing-hero" aria-labelledby="hero-title">
       <img
@@ -34,7 +69,7 @@ export function HeroSection() {
         alt=""
         data-startup-image=""
       />
-      <div className="landing-hero__art">
+      <div ref={art} className="landing-hero__art">
         <div className="landing-hero__scene">
           <div className="landing-hero__device">
             <img
