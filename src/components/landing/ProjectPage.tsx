@@ -6,7 +6,7 @@ import {
   GithubIcon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { useEffect, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 import { CONTRIBUTING_URL, GITHUB_URL, PAGE_TITLES } from "@/lib/links"
 import { getShuffledTeam } from "@/data/team"
@@ -116,9 +116,49 @@ function SourceContent() {
 export function ProjectPage({ page }: { page: "team" | "source" }) {
   const isTeam = page === "team"
   const title = isTeam ? "Qui sommes-nous ?" : "Scolup est open source."
+  const heroRef = useRef<HTMLDivElement>(null)
+  const copyRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     document.title = PAGE_TITLES[page]
+  }, [page])
+
+  useLayoutEffect(() => {
+    const hero = heroRef.current
+    const copy = copyRef.current
+    if (!hero || !copy) return
+
+    const range = document.createRange()
+    const alignArtwork = () => {
+      const bounds = hero.getBoundingClientRect()
+      let textRight = bounds.left
+      for (const element of copy.children) {
+        if (element instanceof HTMLAnchorElement) {
+          textRight = Math.max(textRight, element.getBoundingClientRect().right)
+          continue
+        }
+        for (const node of element.childNodes) {
+          range.selectNodeContents(node)
+          for (const line of range.getClientRects()) {
+            textRight = Math.max(textRight, line.right)
+          }
+        }
+      }
+      const center = (textRight + bounds.right) / 2 - bounds.left
+      hero.style.setProperty("--project-art-center", `${center}px`)
+    }
+
+    alignArtwork()
+    const observer = new ResizeObserver(alignArtwork)
+    observer.observe(hero)
+    observer.observe(copy)
+    window.addEventListener("resize", alignArtwork)
+    document.fonts.addEventListener("loadingdone", alignArtwork)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener("resize", alignArtwork)
+      document.fonts.removeEventListener("loadingdone", alignArtwork)
+    }
   }, [page])
 
   return (
@@ -128,8 +168,8 @@ export function ProjectPage({ page }: { page: "team" | "source" }) {
       </a>
       <Header homeHref="/?landing=1" variant="project" />
       <main id="contenu" tabIndex={-1}>
-        <div className="project-page__hero landing-container">
-          <div>
+        <div className="project-page__hero" ref={heroRef}>
+          <div className="project-page__hero-copy" ref={copyRef}>
             <h1>
               {isTeam ? (
                 <>
@@ -151,28 +191,31 @@ export function ProjectPage({ page }: { page: "team" | "source" }) {
               </a>
             )}
           </div>
-          {isTeam ? (
-            <div
-              className="project-page__art project-page__art--team"
-              aria-hidden="true"
-            >
-              <img src="/logos/logo.svg" width={144} height={144} alt="" />
-            </div>
-          ) : (
-            <a
-              className="project-page__art project-page__art--source"
-              href="https://opensource.org/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+          <div className="project-page__art" aria-hidden={isTeam || undefined}>
+            {isTeam ? (
               <img
-                src="/logos/osi.svg"
+                className="project-page__mark project-page__mark--team"
+                src="/logos/logo.svg"
                 width={144}
                 height={144}
-                alt="Open Source Initiative"
+                alt=""
               />
-            </a>
-          )}
+            ) : (
+              <a
+                className="project-page__mark project-page__mark--source"
+                href="https://opensource.org/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <img
+                  src="/logos/osi.svg"
+                  width={144}
+                  height={144}
+                  alt="Open Source Initiative"
+                />
+              </a>
+            )}
+          </div>
         </div>
         {isTeam ? <TeamContent /> : <SourceContent />}
       </main>
