@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { MOBILE_LANDING_QUERY } from "@/lib/landing-viewport"
+import { scrollToLandingSection } from "@/lib/landing-scroll"
 
 import {
   buildAppUrl,
@@ -33,6 +33,7 @@ import "./landing.css"
 function LandingPage() {
   const landing = useRef<HTMLDivElement>(null)
   const [goAppDirect, setGoAppDirect] = useState(false)
+  const [initialHref] = useState(() => window.location.href)
   const [isBypass] = useState(() =>
     typeof window === "undefined"
       ? false
@@ -41,84 +42,83 @@ function LandingPage() {
 
   useEffect(() => {
     setGoAppDirect(getGoAppPreference())
-    const url = new URL(window.location.href)
-    const section = url.searchParams.get("section")
-    if (window.matchMedia(MOBILE_LANDING_QUERY).matches) {
-      const [navigation] = performance.getEntriesByType(
-        "navigation"
-      ) as PerformanceNavigationTiming[]
-      const previousRestoration = history.scrollRestoration
-      history.scrollRestoration = "manual"
+    const url = new URL(initialHref)
+    const [navigation] = performance.getEntriesByType(
+      "navigation"
+    ) as PerformanceNavigationTiming[]
+    const previousRestoration = history.scrollRestoration
+    history.scrollRestoration = "manual"
 
-      const footer = landing.current?.querySelector("footer")
-      const saveScroll = () => {
-        const footerTop = footer?.getBoundingClientRect().top
-        history.replaceState(
-          {
-            ...history.state,
-            landingScroll: {
-              y: window.scrollY,
-              footerTop:
-                footerTop !== undefined && footerTop < window.innerHeight
-                  ? footerTop
-                  : null,
-            },
+    const footer = landing.current?.querySelector("footer")
+    const saveScroll = () => {
+      const footerTop = footer?.getBoundingClientRect().top
+      history.replaceState(
+        {
+          ...history.state,
+          landingScroll: {
+            y: window.scrollY,
+            footerTop:
+              footerTop !== undefined && footerTop < window.innerHeight
+                ? footerTop
+                : null,
           },
-          ""
-        )
-      }
-      const restoreScroll = () => {
-        const saved = history.state?.landingScroll
-        if (!saved) return
-        const top =
-          footer && saved.footerTop !== null
-            ? window.scrollY +
-              footer.getBoundingClientRect().top -
-              saved.footerTop
-            : saved.y
-        window.scrollTo({ top, behavior: "instant" })
-      }
-      const restoreCachedPage = (event: PageTransitionEvent) => {
-        if (event.persisted) restoreScroll()
-      }
-
-      window.addEventListener("pagehide", saveScroll)
-      window.addEventListener("pageshow", restoreCachedPage)
-      let active = true
-
-      if (navigation?.type === "reload") {
-        url.hash = ""
-        url.searchParams.delete("section")
-        history.replaceState({ ...history.state, landingScroll: null }, "", url)
-        window.scrollTo({ top: 0, behavior: "instant" })
-      } else if (navigation?.type === "back_forward") {
-        restoreScroll()
-        const restoredY = window.scrollY
-        void document.fonts.ready.then(() => {
-          if (active && window.scrollY === restoredY) restoreScroll()
-        })
-      } else {
-        openLandingDestination(url, section)
-      }
-
-      return () => {
-        active = false
-        window.removeEventListener("pagehide", saveScroll)
-        window.removeEventListener("pageshow", restoreCachedPage)
-        history.scrollRestoration = previousRestoration
-      }
+        },
+        ""
+      )
     }
-    openLandingDestination(url, section)
-  }, [])
+    const restoreScroll = () => {
+      const saved = history.state?.landingScroll
+      if (!saved) return
+      const top =
+        footer && saved.footerTop !== null
+          ? window.scrollY +
+            footer.getBoundingClientRect().top -
+            saved.footerTop
+          : saved.y
+      window.scrollTo({ top, behavior: "instant" })
+    }
+    const restoreCachedPage = (event: PageTransitionEvent) => {
+      if (event.persisted) restoreScroll()
+    }
 
-  function openLandingDestination(url: URL, section: string | null) {
+    window.addEventListener("pagehide", saveScroll)
+    window.addEventListener("pageshow", restoreCachedPage)
+    let active = true
+
+    if (navigation?.type === "reload") {
+      url.hash = ""
+      url.searchParams.delete("section")
+      history.replaceState({ ...history.state, landingScroll: null }, "", url)
+      window.scrollTo({ top: 0, behavior: "instant" })
+    } else if (navigation?.type === "back_forward") {
+      restoreScroll()
+      const restoredY = window.scrollY
+      void document.fonts.ready.then(() => {
+        if (active && window.scrollY === restoredY) restoreScroll()
+      })
+    } else {
+      openLandingDestination(url)
+    }
+
+    return () => {
+      active = false
+      window.removeEventListener("pagehide", saveScroll)
+      window.removeEventListener("pageshow", restoreCachedPage)
+      history.scrollRestoration = previousRestoration
+    }
+  }, [initialHref])
+
+  function openLandingDestination(url: URL) {
+    const section = url.searchParams.get("section")
+    const hasHash = Boolean(url.hash)
     const target = document.getElementById(section ?? url.hash.slice(1))
     if (target) {
       target.scrollIntoView()
     } else if (shouldRedirectToApp(window.location.search)) {
       window.location.replace(buildAppUrl(window.location.search))
     }
-    if (section) {
+    if (section || hasHash) {
+      url.hash = ""
       url.searchParams.delete("section")
       history.replaceState(history.state, "", url)
     }
@@ -188,7 +188,11 @@ function LandingPage() {
 
   return (
     <div ref={landing} id="top" className="landing landing-home antialiased">
-      <a className="landing-skip" href="#contenu">
+      <a
+        className="landing-skip"
+        href="#contenu"
+        onClick={(event) => scrollToLandingSection(event, "contenu")}
+      >
         Aller au contenu
       </a>
       {isBypass && goAppDirect && (

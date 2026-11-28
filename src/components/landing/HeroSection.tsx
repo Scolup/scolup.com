@@ -12,6 +12,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { useEffect, useRef } from "react"
 
 import { Button } from "@/components/ui/button"
+import { scrollToLandingSection } from "@/lib/landing-scroll"
 import { MOBILE_LANDING_QUERY } from "@/lib/landing-viewport"
 import { OpenAppLink } from "./OpenAppButton"
 
@@ -137,7 +138,12 @@ export function HeroSection() {
             variant="secondary"
             size="lg"
             nativeButton={false}
-            render={<a href="#apercu" />}
+            render={
+              <a
+                href="#apercu"
+                onClick={(event) => scrollToLandingSection(event, "apercu")}
+              />
+            }
           >
             <HugeiconsIcon
               icon={Search01Icon}

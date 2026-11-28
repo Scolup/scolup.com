@@ -32,6 +32,7 @@ import {
 import { OpenAppButton } from "./OpenAppButton"
 import { MenuHoverList } from "./MenuHoverList"
 import { MOBILE_LANDING_QUERY } from "@/lib/landing-viewport"
+import { scrollToLandingSection } from "@/lib/landing-scroll"
 
 const groups = [
   {
@@ -154,27 +155,7 @@ export function Header({
   useEffect(() => () => window.clearTimeout(closeTimer.current), [])
 
   const openSection = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
-    if (
-      variant !== "main" ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey
-    )
-      return
-    const section = document.getElementById(id)
-    if (!section) return
-
-    event.preventDefault()
-    closeMenu()
-    if (location.hash)
-      history.replaceState(
-        history.state,
-        "",
-        location.pathname + location.search
-      )
-    section.focus({ preventScroll: true })
-    section.scrollIntoView()
+    if (variant === "main" && scrollToLandingSection(event, id)) closeMenu()
   }
 
   return (
@@ -224,7 +205,10 @@ export function Header({
           href={homeHref}
           className="landing-brand"
           aria-label="Accueil Scolup"
-          onClick={closeMenu}
+          onClick={(event) => {
+            if (homeHref === "#top") openSection(event, "top")
+            else closeMenu()
+          }}
         >
           <img src="/logos/logo.svg" alt="" width={28} height={28} />
           Scolup

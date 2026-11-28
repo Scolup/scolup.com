@@ -5,6 +5,7 @@ import {
   LEGAL_LINKS,
   WHATSAPP_URL,
 } from "@/lib/links"
+import { scrollToLandingSection } from "@/lib/landing-scroll"
 
 import { AboutSection } from "./AboutSection"
 
@@ -70,6 +71,7 @@ export function Footer() {
           className="landing-footer__brand"
           data-reveal="brand"
           href="#top"
+          onClick={(event) => scrollToLandingSection(event, "top")}
           aria-label="Scolup, retour en haut"
         >
           <picture>
