@@ -11,7 +11,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react"
 
 import { Button } from "@/components/ui/button"
-import { APP_URL } from "@/lib/links"
+import { OpenAppLink } from "./OpenAppButton"
 
 const leftIcons = {
   agenda: Calendar02Icon,
@@ -97,16 +97,7 @@ export function HeroSection() {
           gagne des rubis au fil de ta journée.
         </p>
         <div className="landing-hero__actions">
-          <Button size="lg" nativeButton={false} render={<a href={APP_URL} />}>
-            <img
-              src="/logos/logo.svg"
-              width={16}
-              height={16}
-              alt=""
-              data-icon="inline-start"
-            />
-            Ouvrir Scolup
-          </Button>
+          <OpenAppLink />
           <Button
             variant="secondary"
             size="lg"

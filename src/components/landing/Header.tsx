@@ -1,10 +1,10 @@
+import { Collapsible } from "@base-ui/react/collapsible"
 import {
   ArrowDown01Icon,
   BookOpen01Icon,
   GithubIcon,
   InformationCircleIcon,
   Mail01Icon,
-  Menu01Icon,
   ScreenAddToHomeIcon,
   SmartPhone01Icon,
   SparklesIcon,
@@ -13,7 +13,13 @@ import {
   WhatsappIcon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { useEffect, useRef, useState, type MouseEvent } from "react"
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+} from "react"
 
 import {
   APP_TUTORIAL_PATH,
@@ -37,6 +43,8 @@ const groups = [
 ] as const
 
 type GroupId = (typeof groups)[number]["id"]
+type MobileSection = GroupId | "launcher"
+const mobileNavigation = "(max-width: 52rem)"
 
 const overviewLinks = [
   {
@@ -59,21 +67,51 @@ export function Header({
   const [light, setLight] = useState(false)
   const [menu, setMenu] = useState<GroupId | null>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [mobileSection, setMobileSection] = useState<MobileSection | null>(null)
+  const [isMobile, setIsMobile] = useState(
+    () => window.matchMedia(mobileNavigation).matches
+  )
   const closeTimer = useRef<number>(undefined)
+  const NavGroup = isMobile ? Collapsible.Root : "div"
+  const NavDropdown = isMobile ? Collapsible.Panel : "div"
   const sectionHref = (id: string) => `/?landing=1&section=${id}`
+  const closeMenu = useCallback(() => {
+    window.clearTimeout(closeTimer.current)
+    setMenu(null)
+    setMobileOpen(false)
+  }, [])
+
+  useEffect(() => {
+    const viewport = window.matchMedia(mobileNavigation)
+    const changeLayout = (event: MediaQueryListEvent) => {
+      setIsMobile(event.matches)
+      closeMenu()
+      setMobileSection(null)
+    }
+    viewport.addEventListener("change", changeLayout)
+    return () => viewport.removeEventListener("change", changeLayout)
+  }, [closeMenu])
 
   useEffect(() => {
     const header = headerRef.current
     const hero = document.querySelector(".landing-hero")
     if (!header || !hero) return
+    const footer = isMobile ? document.querySelector(".landing-footer") : null
 
     let boundary = 0
+    let headerMidpoint = 0
     const updateTone = () => {
-      setLight(hero.getBoundingClientRect().bottom <= boundary)
+      const pastHero = hero.getBoundingClientRect().bottom <= boundary
+      setLight(
+        pastHero &&
+          (!footer || footer.getBoundingClientRect().top > headerMidpoint)
+      )
     }
     const measureBoundary = () => {
+      const headerHeight = header.offsetHeight
       const curve = Number.parseFloat(getComputedStyle(hero, "::before").height)
-      boundary = header.offsetHeight + (curve || 0)
+      boundary = headerHeight + (curve || 0)
+      headerMidpoint = headerHeight / 2
       updateTone()
     }
 
@@ -86,30 +124,26 @@ export function Header({
       observer.disconnect()
       window.removeEventListener("scroll", updateTone)
     }
-  }, [])
+  }, [isMobile])
 
   useEffect(() => {
     if (!menu && !mobileOpen) return
     const closeOutside = (event: PointerEvent) => {
       if (
-        event.target instanceof Node &&
-        !headerRef.current?.contains(event.target)
+        event.target instanceof Element &&
+        !headerRef.current?.contains(event.target) &&
+        !event.target.closest(
+          ".landing-launcher-menu, .landing-open-prompt, .landing-open-prompt__backdrop"
+        )
       ) {
-        setMenu(null)
-        setMobileOpen(false)
+        closeMenu()
       }
     }
     document.addEventListener("pointerdown", closeOutside)
     return () => document.removeEventListener("pointerdown", closeOutside)
-  }, [menu, mobileOpen])
+  }, [closeMenu, menu, mobileOpen])
 
   useEffect(() => () => window.clearTimeout(closeTimer.current), [])
-
-  const closeMenu = () => {
-    window.clearTimeout(closeTimer.current)
-    setMenu(null)
-    setMobileOpen(false)
-  }
 
   const openSection = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
     if (
@@ -141,8 +175,34 @@ export function Header({
       className="landing-header"
       data-light={light || undefined}
       data-variant={variant}
+      data-mobile-open={mobileOpen || undefined}
       onKeyDown={(event) => {
-        if (event.key !== "Escape" || (!menu && !mobileOpen)) return
+        if (mobileOpen && event.key === "Tab" && !event.defaultPrevented) {
+          const links = Array.from(
+            event.currentTarget.querySelectorAll<HTMLElement>(
+              "a[href], button:not([disabled])"
+            )
+          ).filter(
+            (item) => !item.closest("[inert]") && item.getClientRects().length
+          )
+          const first = links[0]
+          const last = links.at(-1)
+          if (event.shiftKey && event.target === first) {
+            event.preventDefault()
+            last?.focus()
+          } else if (!event.shiftKey && event.target === last) {
+            event.preventDefault()
+            first?.focus()
+          }
+          return
+        }
+        if (
+          event.key !== "Escape" ||
+          event.defaultPrevented ||
+          (!menu && !mobileOpen) ||
+          !headerRef.current?.contains(event.target as Node)
+        )
+          return
         const trigger = headerRef.current?.querySelector<HTMLElement>(
           mobileOpen ? ".site-nav-toggle" : `[aria-controls="nav-${menu}"]`
         )
@@ -155,6 +215,7 @@ export function Header({
           href={homeHref}
           className="landing-brand"
           aria-label="Accueil Scolup"
+          onClick={closeMenu}
         >
           <img src="/logos/logo.svg" alt="" width={28} height={28} />
           Scolup
@@ -163,213 +224,254 @@ export function Header({
           <button
             type="button"
             className="site-nav-toggle"
-            aria-label="Menu de navigation"
+            aria-label={mobileOpen ? "Fermer le menu" : "Ouvrir le menu"}
             aria-expanded={mobileOpen}
             aria-controls="site-nav"
             onClick={() => {
-              setMenu(null)
-              setMobileOpen(!mobileOpen)
+              if (mobileOpen) closeMenu()
+              else setMobileOpen(true)
             }}
           >
-            <HugeiconsIcon icon={Menu01Icon} size={23} aria-hidden="true" />
+            <span className="site-nav-toggle__icon" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
           </button>
           <nav
             className="site-nav"
             id="site-nav"
             data-mobile-open={mobileOpen || undefined}
             aria-label="Navigation principale"
+            inert={isMobile && !mobileOpen}
           >
-            {groups.map(({ id, label, icon }) => (
-              <div
-                className="site-nav__group"
-                data-group={id}
-                key={id}
-                onPointerEnter={(event) => {
-                  if (event.pointerType === "mouse" && !mobileOpen) {
-                    window.clearTimeout(closeTimer.current)
-                    setMenu(id)
-                  }
-                }}
-                onPointerLeave={(event) => {
-                  if (
-                    event.pointerType === "mouse" &&
-                    !mobileOpen &&
-                    !event.currentTarget.contains(document.activeElement)
-                  ) {
-                    window.clearTimeout(closeTimer.current)
-                    closeTimer.current = window.setTimeout(
-                      () =>
-                        setMenu((current) => (current === id ? null : current)),
-                      110
-                    )
-                  }
-                }}
-                onBlur={(event) => {
-                  if (!event.currentTarget.contains(event.relatedTarget))
-                    setMenu((current) => (current === id ? null : current))
-                }}
-              >
-                <div className="site-nav__trigger">
-                  {id === "overview" ? (
-                    <a
-                      href={sectionHref("fonctionnalites")}
-                      onClick={(event) => openSection(event, "fonctionnalites")}
-                    >
-                      <HugeiconsIcon icon={icon} size={18} aria-hidden="true" />
-                      {label}
-                    </a>
-                  ) : null}
-                  <button
-                    type="button"
-                    aria-label={
-                      id === "overview"
-                        ? "Afficher les sections de présentation"
-                        : undefined
-                    }
-                    aria-expanded={menu === id}
-                    aria-controls={`nav-${id}`}
-                    onClick={() =>
-                      setMenu((current) => (current === id ? null : id))
-                    }
+            <div className="site-nav__links">
+              {groups.map(({ id, label, icon }) => {
+                const expanded = (isMobile ? mobileSection : menu) === id
+
+                return (
+                  <NavGroup
+                    className="site-nav__group"
+                    data-group={id}
+                    key={id}
+                    {...(isMobile && { open: expanded })}
+                    onPointerEnter={(event) => {
+                      if (event.pointerType === "mouse" && !isMobile) {
+                        window.clearTimeout(closeTimer.current)
+                        setMenu(id)
+                      }
+                    }}
+                    onPointerLeave={(event) => {
+                      if (
+                        event.pointerType === "mouse" &&
+                        !isMobile &&
+                        !event.currentTarget.contains(document.activeElement)
+                      ) {
+                        window.clearTimeout(closeTimer.current)
+                        closeTimer.current = window.setTimeout(
+                          () =>
+                            setMenu((current) =>
+                              current === id ? null : current
+                            ),
+                          110
+                        )
+                      }
+                    }}
+                    onBlur={(event) => {
+                      if (
+                        !isMobile &&
+                        !event.currentTarget.contains(event.relatedTarget)
+                      )
+                        setMenu((current) => (current === id ? null : current))
+                    }}
                   >
-                    {id !== "overview" && (
-                      <>
+                    <div className="site-nav__trigger">
+                      {id === "overview" && !isMobile ? (
+                        <a
+                          href={sectionHref("fonctionnalites")}
+                          onClick={(event) =>
+                            openSection(event, "fonctionnalites")
+                          }
+                        >
+                          <HugeiconsIcon
+                            icon={icon}
+                            size={18}
+                            aria-hidden="true"
+                          />
+                          {label}
+                        </a>
+                      ) : null}
+                      <button
+                        type="button"
+                        aria-label={
+                          id === "overview" && !isMobile
+                            ? "Afficher les sections de présentation"
+                            : undefined
+                        }
+                        aria-expanded={expanded}
+                        aria-controls={`nav-${id}`}
+                        onClick={() => {
+                          const setSection = isMobile
+                            ? setMobileSection
+                            : setMenu
+                          setSection((current: MobileSection | null) =>
+                            current === id ? null : id
+                          )
+                        }}
+                      >
+                        {(id !== "overview" || isMobile) && (
+                          <>
+                            <HugeiconsIcon
+                              icon={icon}
+                              size={18}
+                              aria-hidden="true"
+                            />
+                            {label}
+                          </>
+                        )}
                         <HugeiconsIcon
-                          icon={icon}
-                          size={18}
+                          className="site-nav__chevron"
+                          icon={ArrowDown01Icon}
+                          size={15}
                           aria-hidden="true"
                         />
-                        {label}
-                      </>
-                    )}
-                    <HugeiconsIcon
-                      className="site-nav__chevron"
-                      icon={ArrowDown01Icon}
-                      size={15}
-                      aria-hidden="true"
-                    />
-                  </button>
-                </div>
-                <div
-                  className="site-nav__dropdown"
-                  id={`nav-${id}`}
-                  data-open={menu === id || undefined}
-                  inert={menu !== id}
-                  onClick={(event) => {
-                    if (
-                      event.target instanceof Element &&
-                      event.target.closest("a")
-                    )
-                      closeMenu()
-                  }}
-                >
-                  <MenuHoverList open={menu === id}>
-                    {id === "overview" && (
-                      <>
-                        {overviewLinks.map(
-                          ({
-                            id: section,
-                            label: title,
-                            icon: sectionIcon,
-                          }) => (
-                            <a
-                              key={section}
-                              href={sectionHref(section)}
-                              onClick={(event) => openSection(event, section)}
-                            >
+                      </button>
+                    </div>
+                    <NavDropdown
+                      className="site-nav__dropdown"
+                      id={`nav-${id}`}
+                      data-open={expanded || undefined}
+                      inert={!expanded}
+                      {...(isMobile && { keepMounted: true })}
+                      onClick={(event) => {
+                        if (
+                          event.target instanceof Element &&
+                          event.target.closest("a")
+                        )
+                          closeMenu()
+                      }}
+                    >
+                      <MenuHoverList open={expanded}>
+                        {id === "overview" && (
+                          <>
+                            {overviewLinks.map(
+                              ({
+                                id: section,
+                                label: title,
+                                icon: sectionIcon,
+                              }) => (
+                                <a
+                                  key={section}
+                                  href={sectionHref(section)}
+                                  onClick={(event) =>
+                                    openSection(event, section)
+                                  }
+                                >
+                                  <HugeiconsIcon
+                                    icon={sectionIcon}
+                                    size={18}
+                                    aria-hidden="true"
+                                  />
+                                  {title}
+                                </a>
+                              )
+                            )}
+                            <hr />
+                            <a href={APP_TUTORIAL_PATH}>
                               <HugeiconsIcon
-                                icon={sectionIcon}
+                                icon={ScreenAddToHomeIcon}
                                 size={18}
                                 aria-hidden="true"
                               />
-                              {title}
+                              Ajouter à l’écran d’accueil
                             </a>
-                          )
+                          </>
                         )}
-                        <hr />
-                        <a href={APP_TUTORIAL_PATH}>
-                          <HugeiconsIcon
-                            icon={ScreenAddToHomeIcon}
-                            size={18}
-                            aria-hidden="true"
-                          />
-                          Ajouter à l’écran d’accueil
-                        </a>
-                      </>
-                    )}
-                    {id === "about" && (
-                      <>
-                        <a href={TEAM_PATH}>
-                          <HugeiconsIcon
-                            icon={UserGroupIcon}
-                            size={18}
-                            aria-hidden="true"
-                          />{" "}
-                          Qui sommes-nous ?
-                        </a>
-                        <hr />
-                        <a href={WHATSAPP_URL}>
-                          <HugeiconsIcon
-                            icon={WhatsappIcon}
-                            size={18}
-                            aria-hidden="true"
-                          />{" "}
-                          Actualités sur WhatsApp
-                        </a>
-                        <a href={CONTACT_URL}>
-                          <HugeiconsIcon
-                            icon={Mail01Icon}
-                            size={18}
-                            aria-hidden="true"
-                          />{" "}
-                          Contact
-                        </a>
-                      </>
-                    )}
-                    {id === "source" && (
-                      <>
-                        <a href={OPEN_SOURCE_PATH}>
-                          <HugeiconsIcon
-                            icon={InformationCircleIcon}
-                            size={18}
-                            aria-hidden="true"
-                          />{" "}
-                          Open Source Initiative (OSI)
-                        </a>
-                        <hr />
-                        <p className="site-nav__label">Contribuer</p>
-                        <a href={CONTRIBUTING_URL}>
-                          <HugeiconsIcon
-                            icon={GithubIcon}
-                            size={18}
-                            aria-hidden="true"
-                          />{" "}
-                          Contribuer sur GitHub
-                        </a>
-                        <div
-                          className="site-nav__disabled"
-                          aria-disabled="true"
-                        >
-                          <HugeiconsIcon
-                            icon={BookOpen01Icon}
-                            size={18}
-                            aria-hidden="true"
-                          />
-                          <span>
-                            Documentation{" "}
-                            <small>
-                              À venir avec DocsDirecte et Scolup Docs
-                            </small>
-                          </span>
-                        </div>
-                      </>
-                    )}
-                  </MenuHoverList>
-                </div>
-              </div>
-            ))}
+                        {id === "about" && (
+                          <>
+                            <a href={TEAM_PATH}>
+                              <HugeiconsIcon
+                                icon={UserGroupIcon}
+                                size={18}
+                                aria-hidden="true"
+                              />{" "}
+                              Qui sommes-nous ?
+                            </a>
+                            <hr />
+                            <a href={WHATSAPP_URL}>
+                              <HugeiconsIcon
+                                icon={WhatsappIcon}
+                                size={18}
+                                aria-hidden="true"
+                              />{" "}
+                              Actualités sur WhatsApp
+                            </a>
+                            <a href={CONTACT_URL}>
+                              <HugeiconsIcon
+                                icon={Mail01Icon}
+                                size={18}
+                                aria-hidden="true"
+                              />{" "}
+                              Contact
+                            </a>
+                          </>
+                        )}
+                        {id === "source" && (
+                          <>
+                            <a href={OPEN_SOURCE_PATH}>
+                              <HugeiconsIcon
+                                icon={InformationCircleIcon}
+                                size={18}
+                                aria-hidden="true"
+                              />{" "}
+                              Open Source Initiative (OSI)
+                            </a>
+                            <hr />
+                            <p className="site-nav__label">Contribuer</p>
+                            <a href={CONTRIBUTING_URL}>
+                              <HugeiconsIcon
+                                icon={GithubIcon}
+                                size={18}
+                                aria-hidden="true"
+                              />{" "}
+                              Contribuer sur GitHub
+                            </a>
+                            <div
+                              className="site-nav__disabled"
+                              aria-disabled="true"
+                            >
+                              <HugeiconsIcon
+                                icon={BookOpen01Icon}
+                                size={18}
+                                aria-hidden="true"
+                              />
+                              <span>
+                                Documentation{" "}
+                                <small>
+                                  À venir avec DocsDirecte et Scolup Docs
+                                </small>
+                              </span>
+                            </div>
+                          </>
+                        )}
+                      </MenuHoverList>
+                    </NavDropdown>
+                  </NavGroup>
+                )
+              })}
+            </div>
+            <OpenAppButton
+              inlineOptions={
+                isMobile
+                  ? {
+                      open: mobileSection === "launcher",
+                      onOpenChange: (open) =>
+                        setMobileSection(open ? "launcher" : null),
+                    }
+                  : undefined
+              }
+            />
           </nav>
-          <OpenAppButton />
         </div>
       </div>
     </header>

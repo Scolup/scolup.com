@@ -1,9 +1,14 @@
+import { Collapsible } from "@base-ui/react/collapsible"
 import { Dialog } from "@base-ui/react/dialog"
-import { ArrowDown01Icon, Cancel01Icon } from "@hugeicons/core-free-icons"
+import {
+  ArrowDown01Icon,
+  ArrowUp01Icon,
+  Cancel01Icon,
+} from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useRef, useState, type MouseEvent } from "react"
 
-import { buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { Popover, PopoverTrigger } from "@/components/ui/popover"
 import {
   APP_URL,
@@ -12,13 +17,39 @@ import {
   setGoAppPreference,
 } from "@/lib/go-app"
 
-import { OpenAppPopover } from "./OpenAppPopover"
+import { OpenAppOptions, OpenAppPopover } from "./OpenAppPopover"
 
-export function OpenAppButton() {
+export function OpenAppLink({ className }: { className?: string }) {
+  return (
+    <Button
+      size="lg"
+      className={className}
+      nativeButton={false}
+      render={<a href={APP_URL} />}
+    >
+      <img
+        src="/logos/logo.svg"
+        width={16}
+        height={16}
+        alt=""
+        data-icon="inline-start"
+      />
+      Ouvrir Scolup
+    </Button>
+  )
+}
+
+export function OpenAppButton({
+  inlineOptions,
+}: {
+  inlineOptions?: { open: boolean; onOpenChange: (open: boolean) => void }
+}) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [promptOpen, setPromptOpen] = useState(false)
   const optionsRef = useRef<HTMLButtonElement>(null)
   const onceRef = useRef<HTMLAnchorElement>(null)
+  const closeOptions = inlineOptions?.onOpenChange ?? setMenuOpen
+  const Launcher = inlineOptions ? Collapsible.Root : "div"
 
   const handleBrowserOpen = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
@@ -27,44 +58,61 @@ export function OpenAppButton() {
     if (getGoAppPreference() || count !== 3) return
 
     event.preventDefault()
-    setMenuOpen(false)
+    closeOptions(false)
     setPromptOpen(true)
   }
 
+  const optionsButton = (
+    <Button
+      ref={optionsRef}
+      type="button"
+      size="icon-lg"
+      className="landing-launcher__options"
+      aria-label="Options d'ouverture de Scolup"
+      {...(inlineOptions && {
+        "aria-expanded": inlineOptions.open,
+        "aria-controls": "site-nav-launcher-options",
+        onClick: () => inlineOptions.onOpenChange(!inlineOptions.open),
+      })}
+    >
+      <HugeiconsIcon
+        className="landing-launcher__chevron"
+        icon={inlineOptions ? ArrowUp01Icon : ArrowDown01Icon}
+        size={16}
+        aria-hidden="true"
+      />
+    </Button>
+  )
+
   return (
-    <div className="landing-launcher">
-      <Popover open={menuOpen} onOpenChange={setMenuOpen}>
-        <a
-          className={buttonVariants({ className: "landing-launcher__link" })}
-          href={APP_URL}
-        >
-          <img
-            src="/logos/logo.svg"
-            width={16}
-            height={16}
-            alt=""
-            data-icon="inline-start"
-          />
-          Ouvrir Scolup
-        </a>
-        <PopoverTrigger
-          ref={optionsRef}
-          type="button"
-          className={buttonVariants({
-            size: "icon",
-            className: "landing-launcher__options",
-          })}
-          aria-label="Options d’ouverture de Scolup"
-        >
-          <HugeiconsIcon
-            className="landing-launcher__chevron"
-            icon={ArrowDown01Icon}
-            size={16}
-            aria-hidden="true"
-          />
-        </PopoverTrigger>
-        <OpenAppPopover onBrowserOpen={handleBrowserOpen} />
-      </Popover>
+    <Launcher
+      className="landing-launcher"
+      data-inline={!!inlineOptions || undefined}
+      {...(inlineOptions && { open: inlineOptions.open })}
+    >
+      <OpenAppLink className="landing-launcher__link" />
+      {inlineOptions ? (
+        <>
+          {optionsButton}
+          <Collapsible.Panel
+            className="landing-launcher__inline-menu"
+            id="site-nav-launcher-options"
+            data-open={inlineOptions.open || undefined}
+            inert={!inlineOptions.open}
+            keepMounted
+          >
+            <OpenAppOptions
+              open={inlineOptions.open}
+              onBrowserOpen={handleBrowserOpen}
+            />
+          </Collapsible.Panel>
+        </>
+      ) : (
+        <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+          <PopoverTrigger render={optionsButton} />
+          <OpenAppPopover onBrowserOpen={handleBrowserOpen} />
+        </Popover>
+      )}
       <Dialog.Root open={promptOpen} onOpenChange={setPromptOpen}>
         <Dialog.Portal>
           <Dialog.Backdrop className="landing-open-prompt__backdrop" />
@@ -95,6 +143,6 @@ export function OpenAppButton() {
           </Dialog.Popup>
         </Dialog.Portal>
       </Dialog.Root>
-    </div>
+    </Launcher>
   )
 }

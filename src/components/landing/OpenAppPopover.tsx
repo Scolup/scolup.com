@@ -21,16 +21,28 @@ export function OpenAppPopover({
       <PopoverTitle className="sr-only">
         Options d’ouverture de Scolup
       </PopoverTitle>
-      <MenuHoverList>
-        <a href={APP_URL} onClick={onBrowserOpen}>
-          <HugeiconsIcon icon={Globe02Icon} size={16} aria-hidden="true" />
-          Ouvrir
-        </a>
-        <a href="/github">
-          <HugeiconsIcon icon={GithubIcon} size={16} aria-hidden="true" />
-          GitHub
-        </a>
-      </MenuHoverList>
+      <OpenAppOptions onBrowserOpen={onBrowserOpen} />
     </PopoverContent>
+  )
+}
+
+export function OpenAppOptions({
+  onBrowserOpen,
+  open,
+}: {
+  onBrowserOpen: MouseEventHandler<HTMLAnchorElement>
+  open?: boolean
+}) {
+  return (
+    <MenuHoverList open={open}>
+      <a href={APP_URL} onClick={onBrowserOpen}>
+        <HugeiconsIcon icon={Globe02Icon} size={16} aria-hidden="true" />
+        Ouvrir
+      </a>
+      <a href="/github">
+        <HugeiconsIcon icon={GithubIcon} size={16} aria-hidden="true" />
+        GitHub
+      </a>
+    </MenuHoverList>
   )
 }
