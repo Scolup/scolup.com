@@ -128,8 +128,11 @@ export function ProjectPage({ page }: { page: "team" | "source" }) {
     const copy = copyRef.current
     if (!hero || !copy) return
 
+    const compactLayout = window.matchMedia("(max-width: 40rem)")
     const range = document.createRange()
     const alignArtwork = () => {
+      if (!compactLayout.matches) return
+
       const bounds = hero.getBoundingClientRect()
       let textRight = bounds.left
       for (const element of copy.children) {
@@ -152,10 +155,12 @@ export function ProjectPage({ page }: { page: "team" | "source" }) {
     const observer = new ResizeObserver(alignArtwork)
     observer.observe(hero)
     observer.observe(copy)
+    compactLayout.addEventListener("change", alignArtwork)
     window.addEventListener("resize", alignArtwork)
     document.fonts.addEventListener("loadingdone", alignArtwork)
     return () => {
       observer.disconnect()
+      compactLayout.removeEventListener("change", alignArtwork)
       window.removeEventListener("resize", alignArtwork)
       document.fonts.removeEventListener("loadingdone", alignArtwork)
     }
@@ -168,7 +173,7 @@ export function ProjectPage({ page }: { page: "team" | "source" }) {
       </a>
       <Header homeHref="/?landing=1" variant="project" />
       <main id="contenu" tabIndex={-1}>
-        <div className="project-page__hero" ref={heroRef}>
+        <div className="project-page__hero landing-container" ref={heroRef}>
           <div className="project-page__hero-copy" ref={copyRef}>
             <h1>
               {isTeam ? (
@@ -191,31 +196,25 @@ export function ProjectPage({ page }: { page: "team" | "source" }) {
               </a>
             )}
           </div>
-          <div className="project-page__art" aria-hidden={isTeam || undefined}>
-            {isTeam ? (
+          {isTeam ? (
+            <div className="project-page__art" aria-hidden="true">
+              <img src="/logos/logo.svg" width={144} height={144} alt="" />
+            </div>
+          ) : (
+            <a
+              className="project-page__art project-page__art--source"
+              href="https://opensource.org/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <img
-                className="project-page__mark project-page__mark--team"
-                src="/logos/logo.svg"
+                src="/logos/osi.svg"
                 width={144}
                 height={144}
-                alt=""
+                alt="Open Source Initiative"
               />
-            ) : (
-              <a
-                className="project-page__mark project-page__mark--source"
-                href="https://opensource.org/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <img
-                  src="/logos/osi.svg"
-                  width={144}
-                  height={144}
-                  alt="Open Source Initiative"
-                />
-              </a>
-            )}
-          </div>
+            </a>
+          )}
         </div>
         {isTeam ? <TeamContent /> : <SourceContent />}
       </main>

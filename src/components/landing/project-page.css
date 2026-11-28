@@ -18,27 +18,11 @@
 }
 
 .project-page__hero {
-  --hero-gutter: 2rem;
-  --project-mark-width: clamp(5.4rem, 14vw - 0.65rem, 8.5rem);
-  position: relative;
-  isolation: isolate;
   display: grid;
-  grid-template-columns:
-    max(var(--hero-gutter), (100% - 71rem) / 2)
-    minmax(0, max-content)
-    minmax(calc(var(--project-mark-width) + 1.75rem), 1fr);
+  grid-template-columns: minmax(0, 1.35fr) minmax(10rem, 1fr);
   align-items: center;
-  min-height: clamp(22rem, 36vw, 33rem);
+  gap: clamp(1rem, 4vw, 5rem);
   padding-block: clamp(3rem, 6vw, 6rem);
-  overflow: hidden;
-  overflow: clip;
-}
-
-.project-page__hero-copy {
-  position: relative;
-  z-index: 1;
-  grid-area: 1 / 2;
-  min-width: 0;
 }
 
 .project-page h1 {
@@ -61,63 +45,42 @@
 }
 
 .project-page__art {
-  position: absolute;
-  inset: 50% auto auto var(--project-art-center, 75%);
+  position: relative;
+  isolation: isolate;
   display: grid;
   place-items: center;
-  width: clamp(21rem, 72vw, 96rem);
-  height: clamp(13rem, 33vw, 31rem);
-  translate: -50% -50%;
-  background: radial-gradient(
-    ellipse closest-side,
-    #8ba7d14a,
-    #657da323 57%,
-    transparent
-  );
-  pointer-events: none;
+  justify-self: center;
+  width: min(100%, 25rem);
+  aspect-ratio: 1.3;
+  background: radial-gradient(ellipse closest-side, #95aac739, transparent);
 }
 
 .project-page__art::before,
 .project-page__art::after {
   position: absolute;
-  inset: 21% 2%;
-  border: 1px solid #afc4e158;
+  inset: 17% 7%;
+  z-index: -1;
+  border: 1px solid #aab9d241;
   border-radius: 50%;
-  rotate: -27deg;
+  rotate: -24deg;
   content: "";
 }
 
 .project-page__art::after {
-  inset: 28% 7% 28% -2.5%;
-  border-color: #afc4e12e;
-  rotate: 20deg;
+  inset: 24% 0;
+  rotate: 24deg;
 }
 
-.project-page__mark {
-  position: relative;
-  z-index: 1;
-  width: var(--project-mark-width);
+.project-page__art img {
+  width: 34%;
   height: auto;
+  filter: invert(1) drop-shadow(0 0 1.5rem #adc2eb60);
   rotate: -9deg;
 }
 
-.project-page__mark--team {
-  filter: invert(1) drop-shadow(0 0 1.5rem #adc2eb60);
-}
-
-.project-page__mark--source {
-  border-radius: 50%;
-  pointer-events: auto;
-}
-
-.project-page__mark--source img {
-  width: 100%;
-  height: auto;
+.project-page__art--source img {
   filter: drop-shadow(0 0 1.5rem #adc2eb60);
-}
-
-.landing .project-page__mark--source:focus-visible {
-  outline-offset: 0.55rem;
+  rotate: none;
 }
 
 .project-team,
@@ -240,17 +203,27 @@
   }
 }
 
-@media (max-width: 48rem) {
-  .project-page__hero {
-    --hero-gutter: 1rem;
-  }
-}
-
 @media (max-width: 40rem) {
-  .project-page__hero {
+  .project-page__hero.landing-container {
     --project-mark-width: clamp(3.5rem, 18vw, 5.1rem);
+    position: relative;
+    isolation: isolate;
+    grid-template-columns:
+      1rem minmax(0, max-content)
+      minmax(calc(var(--project-mark-width) + 1.75rem), 1fr);
+    gap: 0;
+    width: 100%;
     min-height: 16rem;
     padding-block: 2.5rem;
+    overflow: hidden;
+    overflow: clip;
+  }
+
+  .project-page__hero-copy {
+    position: relative;
+    z-index: 1;
+    grid-area: 1 / 2;
+    min-width: 0;
   }
 
   .project-page h1 {
@@ -264,16 +237,50 @@
   }
 
   .project-page__art {
+    position: absolute;
+    inset: 50% auto auto var(--project-art-center, 75%);
     width: clamp(14rem, 64vw, 25rem);
     height: clamp(10rem, 35vw, 14rem);
+    translate: -50% -50%;
+    background: radial-gradient(
+      ellipse closest-side,
+      #8ba7d14a,
+      #657da323 57%,
+      transparent
+    );
+    pointer-events: none;
+  }
+
+  .project-page__art::before {
+    inset: 21% 2%;
+    border-color: #afc4e158;
+    rotate: -27deg;
   }
 
   .project-page__art::after {
-    inset-inline-start: 7%;
+    inset: 28% 7%;
+    border-color: #afc4e12e;
+    rotate: 20deg;
   }
 
-  .project-page__mark {
+  .project-page__art img {
+    width: var(--project-mark-width);
     opacity: 0.63;
+  }
+
+  .project-page__art--source img {
+    rotate: -9deg;
+    pointer-events: auto;
+  }
+
+  .landing .project-page__art--source:focus-visible {
+    outline: none;
+  }
+
+  .landing .project-page__art--source:focus-visible img {
+    outline: 2px solid currentColor;
+    outline-offset: 0.55rem;
+    border-radius: 50%;
   }
 
   .project-page__hero-copy :is(h1, p) {
