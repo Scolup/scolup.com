@@ -5,6 +5,7 @@
   --accent: #242424;
   --panel: #f3f3f3;
   --stage: #101010;
+  --footer-background: #111;
   --header-height: 4.85rem;
   --section-curve: clamp(6px, 0.95vw, 22px);
   --display: "Bricolage Grotesque", "Geist Variable", sans-serif;
@@ -70,6 +71,10 @@ html:has(.landing)::-webkit-scrollbar {
 .landing-header[data-light] {
   background-color: #fff;
   color: #111;
+}
+
+.landing-header[data-over-footer] {
+  background-color: var(--footer-background);
 }
 
 .landing #contenu {
@@ -844,7 +849,6 @@ html:has(.landing)::-webkit-scrollbar {
 }
 
 .landing-footer {
-  --footer-background: #111;
   position: relative;
   margin-top: clamp(1.5rem, 5vw, 4rem);
   padding-top: clamp(3.1rem, 8vw, 7rem);

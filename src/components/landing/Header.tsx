@@ -64,7 +64,7 @@ export function Header({
   variant?: "main" | "project"
 }) {
   const headerRef = useRef<HTMLElement>(null)
-  const [light, setLight] = useState(false)
+  const [tone, setTone] = useState<"hero" | "light" | "footer">("hero")
   const [menu, setMenu] = useState<GroupId | null>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [mobileSection, setMobileSection] = useState<MobileSection | null>(null)
@@ -94,24 +94,31 @@ export function Header({
 
   useEffect(() => {
     const header = headerRef.current
-    const hero = document.querySelector(".landing-hero")
-    if (!header || !hero) return
-    const footer = isMobile ? document.querySelector(".landing-footer") : null
+    const page = header?.closest(".landing-home")
+    const hero = page?.querySelector(".landing-hero")
+    if (!header || !page || !hero) return
+    const footer = page.querySelector(".landing-footer")
 
-    let boundary = 0
-    let headerMidpoint = 0
+    let heroCurveHeight = 0
     const updateTone = () => {
-      const pastHero = hero.getBoundingClientRect().bottom <= boundary
-      setLight(
-        pastHero &&
-          (!footer || footer.getBoundingClientRect().top > headerMidpoint)
-      )
+      const headerRect = header.getBoundingClientRect()
+      const footerRect = footer?.getBoundingClientRect()
+      if (
+        footerRect &&
+        footerRect.top < headerRect.bottom &&
+        footerRect.bottom > headerRect.top
+      ) {
+        setTone("footer")
+        return
+      }
+      const pastHero =
+        hero.getBoundingClientRect().bottom <=
+        headerRect.bottom + heroCurveHeight
+      setTone(pastHero ? "light" : "hero")
     }
     const measureBoundary = () => {
-      const headerHeight = header.offsetHeight
-      const curve = Number.parseFloat(getComputedStyle(hero, "::before").height)
-      boundary = headerHeight + (curve || 0)
-      headerMidpoint = headerHeight / 2
+      heroCurveHeight =
+        Number.parseFloat(getComputedStyle(hero, "::before").height) || 0
       updateTone()
     }
 
@@ -119,12 +126,13 @@ export function Header({
     const observer = new ResizeObserver(measureBoundary)
     observer.observe(header)
     observer.observe(hero)
+    observer.observe(page)
     window.addEventListener("scroll", updateTone, { passive: true })
     return () => {
       observer.disconnect()
       window.removeEventListener("scroll", updateTone)
     }
-  }, [isMobile])
+  }, [])
 
   useEffect(() => {
     if (!menu && !mobileOpen) return
@@ -173,7 +181,8 @@ export function Header({
     <header
       ref={headerRef}
       className="landing-header"
-      data-light={light || undefined}
+      data-light={tone === "light" || undefined}
+      data-over-footer={tone === "footer" || undefined}
       data-variant={variant}
       data-mobile-open={mobileOpen || undefined}
       onKeyDown={(event) => {
